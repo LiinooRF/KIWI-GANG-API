@@ -28,6 +28,9 @@ class LoginTest {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
     @BeforeEach
     void crearUsuarioDePrueba() {
         UsuarioModel usuario = new UsuarioModel();
@@ -82,5 +85,20 @@ class LoginTest {
                 .content("{\"run\":\"246813579\",\"nombre\":\"Nueva\",\"apellidos\":\"Persona\",\"correo\":\"nueva@kiwi.cl\",\"contrasena\":\"Clave-2026\",\"comuna\":\"Maipu\",\"rol\":\"administrador\"}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.rol").value("cliente"));
+    }
+
+    @Test
+    void renovarConTokenVigenteEntregaUnoNuevo() throws Exception {
+        String token = jwtUtil.generarToken("rosario@kiwi.cl", "administrador");
+        mvc.perform(post("/api/v1/auth/renovar").header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(jsonPath("$.rol").value("administrador"));
+    }
+
+    @Test
+    void renovarSinTokenDevuelve401() throws Exception {
+        mvc.perform(post("/api/v1/auth/renovar"))
+            .andExpect(status().isUnauthorized());
     }
 }
