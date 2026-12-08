@@ -19,6 +19,9 @@ public interface ProductoRepository extends JpaRepository<ProductoModel, Long> {
     // CategoriaId entra a la relacion y compara el id de la categoria
     List<ProductoModel> findByCategoriaId(Long categoriaId);
 
+    // true si algun producto usa esa categoria, sirve para no borrarla
+    boolean existsByCategoriaId(Long categoriaId);
+
     // trae solo los productos con en_oferta en true
     List<ProductoModel> findByEnOfertaTrue();
 

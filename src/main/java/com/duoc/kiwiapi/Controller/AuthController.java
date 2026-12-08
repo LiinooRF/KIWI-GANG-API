@@ -2,6 +2,8 @@ package com.duoc.kiwiapi.Controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -54,6 +56,26 @@ public class AuthController {
         usuario.setRol("cliente");
         UsuarioModel nuevo = usuarioService.guardar(usuario);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevo);
+    }
+
+    //Renueva el token: si el que viene en el header todavia esta vigente, entrega uno nuevo
+    //con otra hora de duracion. Asi la sesion no se corta mientras el usuario sigue usando la pagina.
+    @PostMapping("/renovar")
+    public ResponseEntity<?> renovar() {
+        //El filtro ya reviso el token. Si venia malo o vencido no hay nadie autenticado.
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getPrincipal() == null || "anonymousUser".equals(auth.getPrincipal())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("token vencido o invalido");
+        }
+
+        //Se busca de nuevo al usuario por si lo borraron o le cambiaron el rol.
+        UsuarioModel usuario = usuarioService.obtenerPorCorreo(auth.getName());
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("el usuario ya no existe");
+        }
+
+        String token = jwtUtil.generarToken(usuario.getCorreo(), usuario.getRol());
+        return ResponseEntity.ok(new RespuestaLogin(token, usuario.getNombre(), usuario.getCorreo(), usuario.getRol()));
     }
 
     //Lo que devuelve el login. El front guarda el token y el rol lo usa para las vistas.
